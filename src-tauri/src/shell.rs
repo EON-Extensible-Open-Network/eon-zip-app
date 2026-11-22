@@ -14,6 +14,7 @@
 //! `EON_ZIP_REG_ROOT` moves everything under another key, for tests.
 
 /// Archive extensions that get "Extract".
+#[cfg(windows)]
 pub const ARCHIVES: &[&str] = &[
     ".zip", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz", ".zst", ".tzst", ".001",
 ];
