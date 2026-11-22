@@ -1,0 +1,270 @@
+<!doctype html>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+SPDX-FileCopyrightText: 2026 EON contributors
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EON Zip</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <img src="icon.png" alt="" width="22" height="22">
+      <span data-tauri-drag-region data-i18n="app.name">EON Zip</span>
+    </div>
+    <div class="title-actions" data-tauri-drag-region>
+      <button type="button" id="t-open" class="ghost"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-package-open"></use></svg><span data-i18n="act.open">Open</span></button>
+      <button type="button" id="t-new" class="ghost"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-package-plus"></use></svg><span data-i18n="act.new">New archive</span></button>
+      <button type="button" id="t-hash" class="ghost"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-hash"></use></svg><span data-i18n="act.hash">Checksums</span></button>
+    </div>
+    <div class="title-end">
+      <button type="button" id="open-settings" class="ghost icon-only" data-i18n-label="settings.open" aria-label="Settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-settings-2"></use></svg></button>
+      <div class="window-controls">
+        <button type="button" id="win-min" class="ghost" data-i18n-label="window.minimize" aria-label="Minimize"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8"/></svg></button>
+        <button type="button" id="win-max" class="ghost" data-i18n-label="window.maximize" aria-label="Maximize"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg></button>
+        <button type="button" id="win-close" class="ghost close" data-i18n-label="window.close" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout" id="layout">
+    <main class="main" id="main">
+      <section class="home" id="home" aria-labelledby="home-title">
+        <svg class="home-mark" viewBox="0 0 220 120" aria-hidden="true">
+          <rect class="l1" x="10" y="10" width="200" height="26" rx="13"/>
+          <rect class="l2" x="10" y="47" width="148" height="26" rx="13"/>
+          <rect class="l3" x="10" y="84" width="96" height="26" rx="13"/>
+        </svg>
+        <h1 id="home-title" data-i18n="home.title">Open an archive, or make one</h1>
+        <p data-i18n="home.body">Drop an archive here to open it, or files and folders to make a new one.</p>
+        <div class="home-actions">
+          <button type="button" id="h-open" class="choice">
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#i-package-open"></use></svg>
+            <span class="choice-title" data-i18n="home.open">Open an archive</span>
+            <span class="choice-sub" data-i18n="home.openSub">7z, ZIP, TAR and more</span>
+          </button>
+          <button type="button" id="h-new" class="choice">
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#i-package-plus"></use></svg>
+            <span class="choice-title" data-i18n="home.new">Make an archive</span>
+            <span class="choice-sub" data-i18n="home.newSub">From files and folders</span>
+          </button>
+        </div>
+        <p class="small muted home-note"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-shield-check"></use></svg><span data-i18n="home.safe">Nothing is ever written outside the folder you choose.</span></p>
+      </section>
+
+      <section class="browser" id="browser" aria-labelledby="crumbs-label" hidden>
+        <div class="browser-head">
+          <nav class="crumbs" id="crumbs" aria-labelledby="crumbs-label"><span id="crumbs-label" class="sr-only" data-i18n="browser.where">Where you are in the archive</span><ol id="crumb-list"></ol></nav>
+          <div class="search">
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"></use></svg>
+            <label for="find" class="sr-only" data-i18n="browser.find">Find in the archive</label>
+            <input id="find" type="text" spellcheck="false" autocomplete="off" data-i18n-placeholder="browser.findPlaceholder">
+          </div>
+        </div>
+        <div class="table-head" aria-hidden="true">
+          <span data-i18n="col.name">Name</span><span data-i18n="col.size">Size</span><span data-i18n="col.fold">Packed</span><span data-i18n="col.modified">Modified</span>
+        </div>
+        <ul class="rows" id="rows" role="listbox" aria-multiselectable="true" data-i18n-label="browser.files" aria-label="Files"></ul>
+        <div class="browser-foot" id="browser-foot">
+          <span id="selection-text" class="muted"></span>
+          <button type="button" id="extract-selected" class="secondary" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#i-arrow-down-to-line"></use></svg><span data-i18n="act.extractSelected">Extract selected</span></button>
+        </div>
+      </section>
+
+      <div class="veil" id="veil" hidden><div class="veil-box"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-arrow-down-to-line"></use></svg><span data-i18n="drop.here">Drop to open or to archive</span></div></div>
+    </main>
+
+    <aside class="deck" id="deck" aria-labelledby="deck-title" hidden>
+      <div class="deck-head">
+        <div class="glyph" id="deck-glyph"></div>
+        <div class="deck-title"><h2 id="deck-title"></h2><p class="muted" id="deck-sub"></p></div>
+        <button type="button" id="close-archive" class="ghost icon-only" data-i18n-label="act.close" aria-label="Close the archive"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <div id="preview" class="preview" hidden></div>
+      <dl class="facts" id="facts"></dl>
+      <div class="deck-actions">
+        <button type="button" id="d-extract" class="primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-arrow-down-to-line"></use></svg><span data-i18n="act.extract">Extract</span></button>
+        <button type="button" id="d-test" class="secondary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-circle-check"></use></svg><span data-i18n="act.test">Test</span></button>
+        <button type="button" id="d-convert" class="ghost"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-arrow-right-left"></use></svg><span data-i18n="act.convert">Convert</span></button>
+      </div>
+    </aside>
+  </div>
+
+  <dialog class="sheet" id="landing" aria-labelledby="landing-title">
+    <form method="dialog">
+      <h2 id="landing-title" data-i18n="landing.title">Extract</h2>
+      <div class="landing-line" id="landing-line"></div>
+      <p class="muted small" id="landing-count"></p>
+      <div class="folder-row">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#i-folder"></use></svg>
+        <span class="path" id="landing-folder"></span>
+        <button type="button" id="landing-change" class="ghost small-btn" data-i18n="landing.change">Change</button>
+      </div>
+      <div class="notes" id="landing-notes"></div>
+      <div class="field">
+        <label class="field-label" for="landing-conflict" data-i18n="landing.conflict">If a file is already there</label>
+        <select id="landing-conflict">
+          <option value="rename" data-i18n="conflict.rename">Keep both</option>
+          <option value="overwrite" data-i18n="conflict.overwrite">Replace it</option>
+          <option value="skip" data-i18n="conflict.skip">Leave it</option>
+        </select>
+      </div>
+      <div class="bomb" id="landing-bomb" hidden></div>
+      <div class="run" id="landing-run" hidden></div>
+      <div class="sheet-actions">
+        <button type="button" id="landing-cancel" class="ghost" data-i18n="act.cancel">Cancel</button>
+        <button type="button" id="landing-go" class="primary" data-i18n="act.extract">Extract</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="maker" aria-labelledby="maker-title">
+    <form method="dialog">
+      <h2 id="maker-title" data-i18n="maker.title">Make an archive</h2>
+      <ul class="sources" id="sources" aria-labelledby="maker-title"></ul>
+      <div class="row-buttons">
+        <button type="button" id="maker-add" class="ghost small-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-file-plus"></use></svg><span data-i18n="maker.addFiles">Add files</span></button>
+        <button type="button" id="maker-add-folder" class="ghost small-btn"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-folder-plus"></use></svg><span data-i18n="maker.addFolder">Add a folder</span></button>
+      </div>
+      <div class="field-pair">
+        <div class="field">
+          <label class="field-label" for="maker-name" data-i18n="maker.name">Name</label>
+          <input id="maker-name" type="text" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="field">
+          <span class="field-label" data-i18n="maker.where">Saved in</span>
+          <div class="folder-row"><span class="path" id="maker-folder"></span><button type="button" id="maker-change" class="ghost small-btn" data-i18n="landing.change">Change</button></div>
+        </div>
+      </div>
+      <fieldset class="segmented four" id="maker-format">
+        <legend data-i18n="maker.format">Format</legend>
+        <label><input type="radio" name="format" value="7z" aria-labelledby="f-7z"><span id="f-7z">7z</span></label>
+        <label><input type="radio" name="format" value="zip" aria-labelledby="f-zip"><span id="f-zip">ZIP</span></label>
+        <label><input type="radio" name="format" value="tarxz" aria-labelledby="f-tarxz"><span id="f-tarxz">TAR.XZ</span></label>
+        <label><input type="radio" name="format" value="tarzst" aria-labelledby="f-tarzst"><span id="f-tarzst">TAR.ZST</span></label>
+      </fieldset>
+      <p class="small muted" id="maker-format-note"></p>
+      <div class="field">
+        <label class="field-label" for="maker-level"><span data-i18n="maker.level">Compression</span>: <strong id="maker-level-name"></strong></label>
+        <input id="maker-level" type="range" min="0" max="5" step="1" value="3">
+      </div>
+      <div class="field-pair">
+        <div class="field">
+          <label class="field-label" for="maker-password" data-i18n="maker.password">Password (optional)</label>
+          <input id="maker-password" type="password" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label class="field-label" for="maker-split" data-i18n="maker.split">Split into parts of</label>
+          <select id="maker-split">
+            <option value="0" data-i18n="maker.splitNone">Do not split</option>
+            <option value="100">100 MB</option>
+            <option value="700">700 MB (CD)</option>
+            <option value="1024">1 GB</option>
+            <option value="4092">4 GB (FAT32)</option>
+            <option value="4480">4.7 GB (DVD)</option>
+          </select>
+        </div>
+      </div>
+      <label class="check" id="maker-hide-row"><input type="checkbox" id="maker-hide" checked aria-labelledby="maker-hide-text"><span id="maker-hide-text" data-i18n="maker.hideNames">Hide the file names too</span></label>
+      <p class="warn small" id="maker-pw-warn" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#i-triangle-alert"></use></svg><span data-i18n="maker.zipPwWarn">7-Zip and some other programs cannot open a ZIP whose password has letters like ğ, ş or é. Choose 7z, or use English letters and digits.</span></p>
+      <div class="field" id="maker-comment-row" hidden>
+        <label class="field-label" for="maker-comment" data-i18n="maker.comment">Comment (optional)</label>
+        <input id="maker-comment" type="text" autocomplete="off">
+      </div>
+      <p class="small muted" data-i18n="maker.storedNote">Files that are already compressed (photos, videos, archives) are stored as they are: compressing them again only costs time.</p>
+      <div class="run" id="maker-run" hidden></div>
+      <div class="sheet-actions">
+        <button type="button" id="maker-cancel" class="ghost" data-i18n="act.cancel">Cancel</button>
+        <button type="button" id="maker-go" class="primary" data-i18n="maker.go">Make the archive</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet small" id="password" aria-labelledby="password-title">
+    <form method="dialog" id="password-form">
+      <h2 id="password-title" data-i18n="password.title">This archive is locked</h2>
+      <p class="muted" id="password-text"></p>
+      <label class="field-label" for="password-input" data-i18n="password.label">Password</label>
+      <input id="password-input" type="password" autocomplete="off">
+      <p class="bad small" id="password-wrong" hidden data-i18n="password.wrong">That password does not open it.</p>
+      <div class="sheet-actions">
+        <button type="button" id="password-cancel" class="ghost" data-i18n="act.cancel">Cancel</button>
+        <button type="submit" id="password-go" class="primary" data-i18n="password.go">Open</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="converter" aria-labelledby="convert-title">
+    <form method="dialog">
+      <h2 id="convert-title" data-i18n="convert.title">Convert to another format</h2>
+      <p class="muted small" id="convert-text"></p>
+      <fieldset class="segmented four" id="convert-format">
+        <legend data-i18n="maker.format">Format</legend>
+        <label><input type="radio" name="cformat" value="7z" aria-labelledby="c-7z"><span id="c-7z">7z</span></label>
+        <label><input type="radio" name="cformat" value="zip" aria-labelledby="c-zip"><span id="c-zip">ZIP</span></label>
+        <label><input type="radio" name="cformat" value="tarxz" aria-labelledby="c-tarxz"><span id="c-tarxz">TAR.XZ</span></label>
+        <label><input type="radio" name="cformat" value="tarzst" aria-labelledby="c-tarzst"><span id="c-tarzst">TAR.ZST</span></label>
+      </fieldset>
+      <div class="run" id="convert-run" hidden></div>
+      <div class="sheet-actions">
+        <button type="button" id="convert-cancel" class="ghost" data-i18n="act.cancel">Cancel</button>
+        <button type="button" id="convert-go" class="primary" data-i18n="act.convert">Convert</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="hasher" aria-labelledby="hash-title">
+    <form method="dialog">
+      <h2 id="hash-title" data-i18n="hash.title">Checksums</h2>
+      <fieldset class="algos" id="algos">
+        <legend data-i18n="hash.which">Which</legend>
+      </fieldset>
+      <div class="hash-results" id="hash-results"></div>
+      <div class="run" id="hash-run" hidden></div>
+      <div class="sheet-actions">
+        <button type="button" id="hash-close" class="ghost" data-i18n="act.close">Close</button>
+        <button type="button" id="hash-go" class="primary" data-i18n="hash.go">Choose files…</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="panel" id="settings" aria-labelledby="settings-title">
+    <form method="dialog">
+      <div class="panel-head">
+        <h2 id="settings-title" data-i18n="settings.title">Settings</h2>
+        <button type="submit" class="ghost icon-only" data-i18n-label="settings.close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <section>
+        <div class="field-grid">
+          <label for="set-theme" data-i18n="settings.theme">Appearance</label>
+          <select id="set-theme">
+            <option value="system" data-i18n="settings.theme.system">As the system</option>
+            <option value="dark" data-i18n="settings.theme.dark">Dark</option>
+            <option value="light" data-i18n="settings.theme.light">Light</option>
+          </select>
+          <label for="set-language" data-i18n="settings.language">Language</label>
+          <select id="set-language">
+            <option value="" data-i18n="settings.language.system">As the system</option>
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </div>
+      </section>
+      <section id="menu-section">
+        <h3 data-i18n="settings.menu">Right-click menu</h3>
+        <p class="small muted" data-i18n="settings.menuNote">Adds "Extract with EON Zip" to archives and "Make an archive" to files and folders, for your account only. On Windows 11 they are under "Show more options".</p>
+        <label class="check"><input type="checkbox" id="set-menu" aria-labelledby="set-menu-text"><span id="set-menu-text" data-i18n="settings.menuOn">Show EON Zip in the right-click menu</span></label>
+      </section>
+      <p class="about muted" id="about"></p>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="sr-only" id="announcer" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

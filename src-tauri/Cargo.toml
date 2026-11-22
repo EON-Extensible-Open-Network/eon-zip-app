@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 EON contributors
+
+[package]
+name = "eon-zip"
+description = "EON Zip: the window and the command line over eon-zip-core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "eon-zip"
+path = "src/main.rs"
+
+# Every dependency is a supply-chain commitment (madde 37).
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Every archive operation. Pinned by rev (reproducible tomorrow) and version
+# (cargo-deny reads a bare git dependency as a wildcard).
+eon-zip-core = { version = "0.0.0-alpha", git = "https://github.com/EON-Extensible-Open-Network/eon-zip-core", rev = "3a923fbab7f7a04211b64278dd7821238d5fd127" }
+# The window (madde 2): the system webview.
+tauri = { version = "2", features = [] }
+# One window per person: a second start (right-click, Open with) goes to it.
+tauri-plugin-single-instance = "2"
+# File and folder pickers, called from Rust only: the interface gets no file-system API.
+tauri-plugin-dialog = "2"
+# Show a result in its folder. Rust only, as above.
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Pictures in the preview are handed to the page as data: addresses.
+base64 = "0.22"
+
+[target.'cfg(windows)'.dependencies]
+# The right-click menu, under the person's own registry key (no administrator rights).
+winreg = "0.56"
+
+[lints]
+workspace = true
