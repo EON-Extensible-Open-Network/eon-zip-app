@@ -140,8 +140,9 @@ SPDX-FileCopyrightText: 2026 EON contributors
           <div class="folder-row"><span class="path" id="maker-folder"></span><button type="button" id="maker-change" class="ghost small-btn" data-i18n="landing.change">Change</button></div>
         </div>
       </div>
-      <fieldset class="segmented four" id="maker-format">
+      <fieldset class="segmented five" id="maker-format">
         <legend data-i18n="maker.format">Format</legend>
+        <label><input type="radio" name="format" value="eonz" aria-labelledby="f-eonz"><span id="f-eonz">EONZ</span></label>
         <label><input type="radio" name="format" value="7z" aria-labelledby="f-7z"><span id="f-7z">7z</span></label>
         <label><input type="radio" name="format" value="zip" aria-labelledby="f-zip"><span id="f-zip">ZIP</span></label>
         <label><input type="radio" name="format" value="tarxz" aria-labelledby="f-tarxz"><span id="f-tarxz">TAR.XZ</span></label>
@@ -168,6 +169,16 @@ SPDX-FileCopyrightText: 2026 EON contributors
             <option value="4480">4.7 GB (DVD)</option>
           </select>
         </div>
+      </div>
+      <div class="field" id="maker-recovery-row" hidden>
+        <label class="field-label" for="maker-recovery" data-i18n="maker.recovery">Recovery data</label>
+        <select id="maker-recovery">
+          <option value="0" data-i18n="maker.recoveryNone">None</option>
+          <option value="5" selected>5 %</option>
+          <option value="10">10 %</option>
+          <option value="20">20 %</option>
+        </select>
+        <p class="small muted" data-i18n="maker.recoveryNote">Lets EON Zip repair the archive if part of it is damaged later.</p>
       </div>
       <label class="check" id="maker-hide-row"><input type="checkbox" id="maker-hide" checked aria-labelledby="maker-hide-text"><span id="maker-hide-text" data-i18n="maker.hideNames">Hide the file names too</span></label>
       <p class="warn small" id="maker-pw-warn" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#i-triangle-alert"></use></svg><span data-i18n="maker.zipPwWarn">7-Zip and some other programs cannot open a ZIP whose password has letters like ğ, ş or é. Choose 7z, or use English letters and digits.</span></p>
@@ -202,8 +213,9 @@ SPDX-FileCopyrightText: 2026 EON contributors
     <form method="dialog">
       <h2 id="convert-title" data-i18n="convert.title">Convert to another format</h2>
       <p class="muted small" id="convert-text"></p>
-      <fieldset class="segmented four" id="convert-format">
+      <fieldset class="segmented five" id="convert-format">
         <legend data-i18n="maker.format">Format</legend>
+        <label><input type="radio" name="cformat" value="eonz" aria-labelledby="c-eonz"><span id="c-eonz">EONZ</span></label>
         <label><input type="radio" name="cformat" value="7z" aria-labelledby="c-7z"><span id="c-7z">7z</span></label>
         <label><input type="radio" name="cformat" value="zip" aria-labelledby="c-zip"><span id="c-zip">ZIP</span></label>
         <label><input type="radio" name="cformat" value="tarxz" aria-labelledby="c-tarxz"><span id="c-tarxz">TAR.XZ</span></label>

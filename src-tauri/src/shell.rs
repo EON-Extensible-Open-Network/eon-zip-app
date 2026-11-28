@@ -16,7 +16,8 @@
 /// Archive extensions that get "Extract".
 #[cfg(windows)]
 pub const ARCHIVES: &[&str] = &[
-    ".zip", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz", ".zst", ".tzst", ".001",
+    ".eonz", ".zip", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz", ".zst", ".tzst",
+    ".001",
 ];
 
 #[cfg(windows)]
@@ -51,6 +52,54 @@ fn entries(exe: &str) -> Vec<(String, &'static str, String)> {
     out
 }
 
+/// `.eonz` is EON Zip's own: with the menu, a double-click on one opens EON Zip.
+/// (`EONZip.eonz` is the program id; nothing else claims the extension.)
+#[cfg(windows)]
+const PROG_ID: &str = "EONZip.eonz";
+
+#[cfg(windows)]
+fn associate(exe: &str, label: &dyn Fn(&str) -> String) -> Result<(), String> {
+    let hkcu = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
+    let r = root();
+    let (ext, _) = hkcu
+        .create_subkey(format!(r"{r}\.eonz"))
+        .map_err(|e| e.to_string())?;
+    ext.set_value("", &PROG_ID).map_err(|e| e.to_string())?;
+    ext.set_value("Content Type", &"application/x-eonz")
+        .map_err(|e| e.to_string())?;
+    let (prog, _) = hkcu
+        .create_subkey(format!(r"{r}\{PROG_ID}"))
+        .map_err(|e| e.to_string())?;
+    prog.set_value("", &label("menu.eonzType"))
+        .map_err(|e| e.to_string())?;
+    let (icon, _) = prog
+        .create_subkey("DefaultIcon")
+        .map_err(|e| e.to_string())?;
+    icon.set_value("", &format!("\"{exe}\",0"))
+        .map_err(|e| e.to_string())?;
+    let (cmd, _) = prog
+        .create_subkey(r"shell\open\command")
+        .map_err(|e| e.to_string())?;
+    cmd.set_value("", &format!("\"{exe}\" \"%1\""))
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[cfg(windows)]
+fn dissociate() {
+    let hkcu = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
+    let r = root();
+    let _ = hkcu.delete_subkey_all(format!(r"{r}\{PROG_ID}"));
+    // The extension's key only if it still points at EON Zip.
+    let ours = hkcu
+        .open_subkey(format!(r"{r}\.eonz"))
+        .and_then(|k| k.get_value::<String, _>(""))
+        .is_ok_and(|v| v == PROG_ID);
+    if ours {
+        let _ = hkcu.delete_subkey_all(format!(r"{r}\.eonz"));
+    }
+}
+
 /// Whether the menu is there.
 #[cfg(windows)]
 pub fn installed() -> bool {
@@ -79,7 +128,7 @@ pub fn install(label: &dyn Fn(&str) -> String) -> Result<(), String> {
         let (c, _) = k.create_subkey("command").map_err(|e| e.to_string())?;
         c.set_value("", &command).map_err(|e| e.to_string())?;
     }
-    Ok(())
+    associate(&exe, label)
 }
 
 #[cfg(not(windows))]
@@ -94,6 +143,7 @@ pub fn remove() {
     for (key, _, _) in entries("") {
         let _ = hkcu.delete_subkey_all(&key);
     }
+    dissociate();
 }
 
 #[cfg(not(windows))]
@@ -121,7 +171,24 @@ mod tests {
             .get_value("")
             .unwrap();
         assert!(cmd.contains("--extract \"%1\""), "{cmd}");
+        let open: String = hkcu
+            .open_subkey(format!(
+                r"{test_root}\Classes\EONZip.eonz\shell\open\command"
+            ))
+            .unwrap()
+            .get_value("")
+            .unwrap();
+        assert!(open.ends_with(" \"%1\""), "{open}");
+        let prog: String = hkcu
+            .open_subkey(format!(r"{test_root}\Classes\.eonz"))
+            .unwrap()
+            .get_value("")
+            .unwrap();
+        assert_eq!(prog, "EONZip.eonz");
         remove();
+        assert!(hkcu
+            .open_subkey(format!(r"{test_root}\Classes\.eonz"))
+            .is_err());
         assert!(!installed());
         let _ = hkcu.delete_subkey_all(&test_root);
         std::env::remove_var("EON_ZIP_REG_ROOT");

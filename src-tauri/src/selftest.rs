@@ -52,6 +52,7 @@ fn round_trip() -> Vec<String> {
     let _ = std::fs::write(src.join("boş.txt"), b"");
     let mut problems = Vec::new();
     for (format, password) in [
+        (Format::Eonz, Some("parola ğ")),
         (Format::SevenZ, Some("parola ğ")),
         (Format::Zip, Some("parola 1")),
         (Format::TarXz, None),
@@ -141,7 +142,7 @@ pub fn run(index: &str, script: &str, commands: &[&str]) -> String {
     );
     section("path rules (the 7-Zip and WinRAR attack shapes)", rules());
     section(
-        "real archives (7z with a password, ZIP AES-256, TAR.XZ)",
+        "real archives (.eonz and 7z with a password, ZIP AES-256, TAR.XZ)",
         round_trip(),
     );
     report.push_str(if failed { "FAILED\n" } else { "ok\n" });

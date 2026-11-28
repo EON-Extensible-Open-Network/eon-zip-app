@@ -69,6 +69,7 @@ const COMMANDS: &[&str] = &[
     "convert",
     "hash_pick",
     "show_result",
+    "repair",
     "save_settings",
     "set_menu",
 ];
@@ -127,6 +128,8 @@ struct App {
     archive: Mutex<Option<Archive>>,
     /// An archive waiting for its password.
     pending: Mutex<Option<PathBuf>>,
+    /// A damaged `.eonz` that its recovery data may repair.
+    damaged: Mutex<Option<PathBuf>>,
     sources: Mutex<Vec<PathBuf>>,
     destination: Mutex<Option<PathBuf>>,
     output: Mutex<Option<PathBuf>>,
@@ -325,6 +328,13 @@ fn open_path(state: &App, path: &Path, password: Option<&str>) -> Result<Value, 
         Err(eon_zip_core::Error::WrongPassword) => {
             *lock(&state.pending) = Some(path.to_path_buf());
             Ok(json!({ "password_for": name_of(path), "wrong": true }))
+        }
+        // A damaged .eonz: offer the repair its recovery data allows.
+        Err(eon_zip_core::Error::Damaged(why))
+            if Format::from_extension(&name_of(path)) == Some(Format::Eonz) =>
+        {
+            *lock(&state.damaged) = Some(path.to_path_buf());
+            Ok(json!({ "damaged": name_of(path), "why": why }))
         }
         Err(e) => Err(e.into()),
     }
@@ -556,6 +566,63 @@ async fn test(app: tauri::AppHandle, state: State<'_>) -> Result<Value, Failure>
             "failed": report.failed.iter().map(|(n, why)| json!({ "name": n, "why": why })).collect::<Vec<_>>(),
         }))
     })
+    .await
+}
+
+/// `name.eonz` → `name (repaired).eonz` beside it, never over an existing file.
+fn repaired_path(path: &Path) -> PathBuf {
+    let stem = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+    let mut n = 1;
+    loop {
+        let name = if n == 1 {
+            format!("{stem} (repaired).eonz")
+        } else {
+            format!("{stem} (repaired {n}).eonz")
+        };
+        let p = dir.join(name);
+        if !p.exists() {
+            return p;
+        }
+        n += 1;
+    }
+}
+
+/// Repair the damaged `.eonz` that was just opened, into a copy beside it, and open the
+/// copy. The original is never changed.
+#[tauri::command]
+async fn repair(app: tauri::AppHandle, state: State<'_>) -> Result<Value, Failure> {
+    let path = lock(&state.damaged)
+        .clone()
+        .ok_or_else(|| failure("format", "nothing to repair"))?;
+    let out = repaired_path(&path);
+    let state_arc = Arc::clone(&state);
+    run_op(
+        app,
+        Arc::clone(&state),
+        "repair",
+        move |_progress, cancel| {
+            let r = eon_zip_core::eonz::repair(&path, &out, cancel)?;
+            let opened = if r.whole && r.damaged > 0 {
+                *lock(&state_arc.damaged) = None;
+                *lock(&state_arc.result) = Some(out.clone());
+                open_path(&state_arc, &out, None).ok()
+            } else {
+                None
+            };
+            Ok(json!({
+                "damaged": r.damaged,
+                "repaired": r.repaired,
+                "whole": r.whole,
+                "bytes": r.damaged * r.shard,
+                "name": name_of(&out),
+                "opened": opened,
+            }))
+        },
+    )
     .await
 }
 
@@ -957,6 +1024,7 @@ fn window(args: Vec<String>) {
             convert,
             hash_pick,
             show_result,
+            repair,
             save_settings,
             set_menu,
         ])
@@ -992,6 +1060,7 @@ fn human(bytes: u64) -> String {
 fn cli(args: &[String]) -> i32 {
     let mut password = None;
     let mut level = Level::Normal;
+    let mut recovery = Settings::default().recovery_percent;
     let mut rest: Vec<&str> = Vec::new();
     let mut it = args.iter().skip(1);
     while let Some(a) = it.next() {
@@ -1006,6 +1075,12 @@ fn cli(args: &[String]) -> i32 {
                     Some("ultra") => Level::Ultra,
                     _ => Level::Normal,
                 }
+            }
+            "--recovery" => {
+                recovery = it
+                    .next()
+                    .and_then(|v| v.trim_end_matches('%').parse::<u8>().ok())
+                    .map_or(recovery, |v| v.min(100));
             }
             other => rest.push(other),
         }
@@ -1074,13 +1149,14 @@ fn cli(args: &[String]) -> i32 {
         },
         ["create", target, sources @ ..] if !sources.is_empty() => {
             let Some(format) = Format::from_extension(target) else {
-                eprintln!("the archive's name says which format: .7z, .zip, .tar.xz...");
+                eprintln!("the archive's name says which format: .eonz, .7z, .zip, .tar.xz...");
                 return 2;
             };
             let s = Settings {
                 format,
                 level,
                 password: password.map(str::to_owned),
+                recovery_percent: recovery,
                 ..Settings::default()
             };
             let sources: Vec<PathBuf> = sources.iter().map(PathBuf::from).collect();
@@ -1109,6 +1185,35 @@ fn cli(args: &[String]) -> i32 {
             }
             Err(e) => fail(&e),
         },
+        ["repair", file, out @ ..] => {
+            let file = Path::new(file);
+            let out = out
+                .first()
+                .map_or_else(|| repaired_path(file), PathBuf::from);
+            match eon_zip_core::eonz::repair(file, &out, &cancel) {
+                Ok(r) if r.damaged == 0 => {
+                    println!("ok: nothing is damaged");
+                    0
+                }
+                Ok(r) if r.whole => {
+                    println!(
+                        "repaired {} damaged parts ({}) into {}",
+                        r.damaged,
+                        human(r.damaged * r.shard),
+                        out.display()
+                    );
+                    0
+                }
+                Ok(r) => {
+                    eprintln!(
+                        "damaged: {} parts, {} could be rebuilt; too much is damaged to repair it whole",
+                        r.damaged, r.repaired
+                    );
+                    1
+                }
+                Err(e) => fail(&e),
+            }
+        }
         ["hash", files @ ..] if !files.is_empty() => {
             let paths: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
             match eon_zip_core::hash::files(
@@ -1130,7 +1235,7 @@ fn cli(args: &[String]) -> i32 {
         }
         _ => {
             eprintln!(
-                "usage: eon-zip list|extract|create|test|hash ... (see --help in the README)"
+                "usage: eon-zip list|extract|create|test|repair|hash ... (see --help in the README)"
             );
             2
         }
@@ -1158,7 +1263,7 @@ fn main() {
             }
             i32::from(!ok)
         }
-        Some("list" | "extract" | "create" | "test" | "hash") => cli(&args),
+        Some("list" | "extract" | "create" | "test" | "repair" | "hash") => cli(&args),
         _ => {
             window(args);
             0

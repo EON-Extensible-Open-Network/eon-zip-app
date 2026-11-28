@@ -157,5 +157,18 @@
   "error.cancelled": "Durduruldu.",
   "error.busy": "Başka bir iş hâlâ sürüyor.",
   "error.not_found": "Artık orada değil.",
-  "error.open": "Gösterilemedi."
+  "error.open": "Gösterilemedi.",
+  "format.eonz": "EON Zip'in kendi biçimi: tekrar eden içerik bir kez saklanır, bozulursa kendini onarır, adları da gizleyen AES-256. Yalnızca EON Zip açar; başkalarına 7z ya da ZIP gönderin.",
+  "maker.recovery": "Kurtarma verisi",
+  "maker.recoveryNone": "Yok",
+  "maker.recoveryNote": "Arşivin bir kısmı sonradan bozulursa EON Zip'in onarabilmesini sağlar.",
+  "menu.eonzType": "EON Zip arşivi",
+  "damaged.title": "Bu arşiv bozuk",
+  "damaged.body": "Kurtarma verisi taşıyor. EON Zip bir kopyasını onarmayı deneyebilir; asıl dosya olduğu gibi kalır.",
+  "act.repair": "Onar",
+  "done.repaired": "Onarıldı: {name}",
+  "done.repairedBody": "{n} bozuk parça ({size}) yeniden oluşturuldu. Onarılmış kopya açık.",
+  "done.notRepaired": "Tamamen onarılamayacak kadar bozuk",
+  "done.notRepairedBody": "{n} bozuk parçadan {m} tanesi kurtarılabildi. Daha fazla kurtarma verisi onu kurtarırdı.",
+  "done.nothingDamaged": "Bozuk bir şey yok"
 }

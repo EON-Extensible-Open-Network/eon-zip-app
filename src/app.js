@@ -13,14 +13,14 @@ const appWindow = window.__TAURI__.window.getCurrentWindow();
 const $ = (id) => document.getElementById(id);
 
 const LEVELS = ["store", "fastest", "fast", "normal", "maximum", "ultra"];
-const FORMATS = { "7z": "sevenz", zip: "zip", tarxz: "tarxz", tarzst: "tarzst" };
+const FORMATS = { eonz: "eonz", "7z": "sevenz", zip: "zip", tarxz: "tarxz", tarzst: "tarzst" };
 const ALGOS = ["crc32", "md5", "sha1", "sha256", "sha512", "blake3", "xxh64"];
 const ALGO_NAMES = { crc32: "CRC-32", md5: "MD5", sha1: "SHA-1", sha256: "SHA-256", sha512: "SHA-512", blake3: "BLAKE3", xxh64: "XXH64" };
 const KIND = [
   ["image", ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "heic", "avif", "tif", "tiff", "ico"]],
   ["video", ["mp4", "mkv", "webm", "mov", "avi", "wmv", "m4v"]],
   ["audio", ["mp3", "flac", "wav", "ogg", "opus", "m4a", "aac", "wma"]],
-  ["archive", ["zip", "7z", "rar", "tar", "gz", "xz", "bz2", "zst", "tgz", "iso"]],
+  ["archive", ["eonz", "zip", "7z", "rar", "tar", "gz", "xz", "bz2", "zst", "tgz", "iso"]],
   ["program", ["exe", "msi", "bat", "cmd", "ps1", "vbs", "js", "jar", "dll", "scr", "lnk", "sh", "app", "apk", "dmg"]],
   ["text", ["txt", "md", "json", "xml", "csv", "log", "ini", "yml", "yaml", "toml", "html", "css", "rs", "py", "c", "h", "cpp", "java", "go", "ts"]],
 ];
@@ -455,6 +455,12 @@ async function onFinished(f) {
     toast(t("done.converted", { name: r.name }), "", "good", show);
   } else if (f.op === "hash") {
     renderHashes(r);
+  } else if (f.op === "repair") {
+    if (r.damaged === 0) toast(t("done.nothingDamaged"), "", "good");
+    else if (r.whole) {
+      toast(t("done.repaired", { name: r.name }), t("done.repairedBody", { n: num(r.damaged), size: size(r.bytes) }), "good", show);
+      if (r.opened) handleOpened(r.opened);
+    } else toast(t("done.notRepaired"), t("done.notRepairedBody", { n: num(r.damaged), m: num(r.repaired) }), "bad");
   }
 }
 
@@ -491,6 +497,8 @@ async function handleOpened(outcome, extract = false) {
     if (extract) openLanding(null);
   } else if (outcome.password_for) {
     askPassword(outcome.password_for, !!outcome.wrong, extract ? () => openLanding(null) : null);
+  } else if (outcome.damaged) {
+    toast(t("damaged.title"), t("damaged.body"), "bad", { label: t("act.repair"), run: startRepair });
   }
 }
 
@@ -631,7 +639,9 @@ function updateMakerForm() {
   const level = LEVELS[Number($("maker-level").value)];
   $("maker-level-name").textContent = t(`level.${level}`);
   const pw = $("maker-password").value;
+  // .eonz always hides names with a password; 7z asks.
   $("maker-hide-row").hidden = format !== "7z" || !pw;
+  $("maker-recovery-row").hidden = format !== "eonz";
   $("maker-comment-row").hidden = format !== "zip";
   $("maker-pw-warn").hidden = !(format === "zip" && pw && /[^\x20-\x7e]/.test(pw));
   $("maker-format-note").textContent = t(`format.${format}`);
@@ -658,11 +668,18 @@ async function startCreate() {
     comment: format === "zip" ? $("maker-comment").value || null : null,
     store_compressed: true,
     threads: 0,
+    recovery_percent: format === "eonz" ? Number($("maker-recovery").value) : 0,
   };
   running = { op: "create", area: $("maker-run"), dialog: $("maker") };
   runArea(running.area);
   $("maker-go").disabled = true;
   await operate("create", "create", { args: { name: $("maker-name").value, settings, split_mb: Number($("maker-split").value) || null } });
+}
+
+async function startRepair() {
+  if (running) return;
+  running = { op: "repair", area: null, dialog: null };
+  await operate("repair", "repair", {});
 }
 
 async function startConvert() {

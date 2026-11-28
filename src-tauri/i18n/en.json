@@ -157,5 +157,18 @@
   "error.cancelled": "Stopped.",
   "error.busy": "Something else is still running.",
   "error.not_found": "It is no longer there.",
-  "error.open": "It could not be shown."
+  "error.open": "It could not be shown.",
+  "format.eonz": "EON Zip's own: repeated content stored once, repairs itself if damaged, AES-256 that hides names. Only EON Zip opens it, so send 7z or ZIP to others.",
+  "maker.recovery": "Recovery data",
+  "maker.recoveryNone": "None",
+  "maker.recoveryNote": "Lets EON Zip repair the archive if part of it is damaged later.",
+  "menu.eonzType": "EON Zip archive",
+  "damaged.title": "This archive is damaged",
+  "damaged.body": "It carries recovery data. EON Zip can try to repair a copy; the original stays as it is.",
+  "act.repair": "Repair",
+  "done.repaired": "Repaired: {name}",
+  "done.repairedBody": "{n} damaged parts ({size}) rebuilt. The repaired copy is open.",
+  "done.notRepaired": "Too much is damaged to repair it whole",
+  "done.notRepairedBody": "{n} damaged parts, {m} could be rebuilt. More recovery data would have saved it.",
+  "done.nothingDamaged": "Nothing is damaged"
 }
