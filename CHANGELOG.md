@@ -5,6 +5,21 @@ SPDX-FileCopyrightText: 2026 EON contributors
 
 # Changelog
 
+## v0.0.2 — 1 December 2026
+
+**Windows: the publisher is named.** The executable's version information says
+`EON contributors` (it said `eon`), with the licence as its copyright: the metadata
+SmartScreen and Defender read, and the metadata SignPath Foundation's signing will enforce.
+The release workflow can now sign the Windows file through SignPath Foundation; it stays
+off, and the file unsigned, until the application is accepted (eon-docs
+`docs/signpath.md`). The release notes say what Windows shows for an unsigned file and how
+to check one.
+
+**`eon-zip-core` v0.0.2:** `sevenz-rust2` 0.21, which fixes a path traversal in its
+`decompress` helper. EON Zip never called that helper (the core's `safe.rs` decides
+where every entry goes), so it was not exposed; the vulnerable code is now out of the
+build.
+
 ## v0.0.1 — 28 November 2026
 
 **`.eonz`, EON Zip's own format** (plan madde 49i, the owner's request), over

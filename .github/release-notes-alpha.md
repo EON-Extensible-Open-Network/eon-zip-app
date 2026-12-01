@@ -4,4 +4,4 @@ Early alpha: for trying out. RAR, ISO and the other formats only 7-Zip reads com
 
 **Install:** download the file for your system and run it; nothing else is needed. On Windows, *Settings → Right-click menu* adds EON Zip to the file manager for your account only.
 
-**Not signed** — EON has no signing keys yet (plan, madde 30 and 34). Check the files against `SHA256SUMS.txt`. On Windows, Smart App Control (if on) refuses unsigned downloads.
+**Not signed yet:** Windows code signing is being arranged through SignPath Foundation. Until then Windows may warn: SmartScreen's "Windows protected your PC" (*More info* → *Run anyway*), or Defender flagging the file by a machine-learning guess such as `Wacatac!ml`. Check the file against `SHA256SUMS.txt` first. Smart App Control, if it is on, refuses unsigned downloads outright.
